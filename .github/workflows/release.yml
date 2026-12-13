@@ -1,0 +1,31 @@
+name: Release
+
+# Publishing a release on GitHub publishes its version to PyPI.
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    # The environment PyPI is told to trust: nothing else in the repository can publish.
+    environment: pypi
+    permissions:
+      contents: read
+      # The identity PyPI accepts in the place of a token, which the repository then never holds.
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.13"
+          enable-cache: true
+      - run: uv sync --locked
+      - name: The release is tagged with the version of the package
+        run: test "v$(uv run python -c 'import ventipay; print(ventipay.VERSION)')" = "$GITHUB_REF_NAME"
+      - run: uv run pytest
+      - run: uv build
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
